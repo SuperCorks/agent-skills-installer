@@ -341,10 +341,13 @@ Behaviour worth knowing:
 ### Skill Detection
 
 Skills are detected from the repository by:
-1. Listing all directories at the repository root
-2. Filtering out excluded folders (`.github`, `.claude`, `node_modules`, hidden folders)
-3. Returning immediate folder-derived display names
-4. Loading and parsing `SKILL.md` frontmatter only when the user expands an item (`→`)
+1. Reading the repository tree in one GitHub API request
+2. Keeping only root folders that contain a `SKILL.md` directly inside them, so support folders such as `docs/` are never offered or installed
+3. Filtering out excluded folders (`.github`, `.claude`, `node_modules`, hidden folders)
+4. Returning immediate folder-derived display names
+5. Loading and parsing `SKILL.md` frontmatter only when the user expands an item (`→`)
+
+If GitHub truncates the tree, the listing fails instead of returning a partial list.
 
 ### Subagent Detection
 

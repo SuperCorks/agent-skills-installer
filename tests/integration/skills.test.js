@@ -18,82 +18,86 @@ describe('Skills Module', () => {
   });
 
   describe('User Story: Fetch available skills from repository', () => {
-    it('should fetch skills list from GitHub API with one request', async () => {
-      // Mock root contents response
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          { name: 'address-pr-comments', type: 'dir' },
-          { name: 'gtm-manager', type: 'dir' },
-          { name: '.github', type: 'dir' },
-          { name: 'README.md', type: 'file' }
-        ]
-      });
+    const treeResponse = (entries, truncated = false) => ({
+      ok: true,
+      json: async () => ({ tree: entries, truncated })
+    });
+    const dir = path => ({ path, type: 'tree' });
+    const file = path => ({ path, type: 'blob' });
+
+    it('should fetch the repository tree from GitHub with one request', async () => {
+      mockFetch.mockResolvedValueOnce(treeResponse([
+        dir('gtm-manager'),
+        file('gtm-manager/SKILL.md'),
+        dir('address-pr-comments'),
+        file('address-pr-comments/SKILL.md'),
+        file('README.md')
+      ]));
 
       const skills = await fetchAvailableSkills();
 
-      expect(skills).toHaveLength(2);
-      expect(skills[0]).toEqual({
-        folder: 'address-pr-comments',
-        name: 'Address Pr Comments',
-        description: 'Press right arrow to load description'
-      });
-      expect(skills[1]).toEqual({
-        folder: 'gtm-manager',
-        name: 'Gtm Manager',
-        description: 'Press right arrow to load description'
-      });
       expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch.mock.calls[0][0]).toBe(
+        `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/git/trees/HEAD?recursive=1`
+      );
+      expect(skills).toEqual([
+        { folder: 'address-pr-comments', name: 'Address Pr Comments', description: 'Press right arrow to load description' },
+        { folder: 'gtm-manager', name: 'Gtm Manager', description: 'Press right arrow to load description' }
+      ]);
     });
 
-    it('should filter out excluded folders (.github, .claude, node_modules)', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          { name: '.github', type: 'dir' },
-          { name: '.claude', type: 'dir' },
-          { name: 'node_modules', type: 'dir' },
-          { name: '.hidden', type: 'dir' },
-          { name: 'valid-skill', type: 'dir' }
-        ]
-      });
+    it('should skip top-level folders without a SKILL.md, such as docs/', async () => {
+      mockFetch.mockResolvedValueOnce(treeResponse([
+        dir('docs'),
+        dir('docs/plans'),
+        file('docs/plans/SKILL.md'),
+        file('docs/README.md'),
+        dir('my-skill'),
+        file('my-skill/SKILL.md'),
+        file('my-skill/references/notes.md')
+      ]));
 
       const skills = await fetchAvailableSkills();
 
-      // Should only include valid-skill, not any excluded folders
-      expect(skills).toHaveLength(1);
-      expect(skills[0].folder).toBe('valid-skill');
+      expect(skills.map(skill => skill.folder)).toEqual(['my-skill']);
     });
 
-    it('should filter out files (only directories are skills)', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          { name: 'README.md', type: 'file' },
-          { name: 'package.json', type: 'file' },
-          { name: 'my-skill', type: 'dir' }
-        ]
-      });
+    it('should filter out excluded and hidden folders even when they hold a SKILL.md', async () => {
+      mockFetch.mockResolvedValueOnce(treeResponse([
+        file('.github/SKILL.md'),
+        file('.claude/SKILL.md'),
+        file('node_modules/SKILL.md'),
+        file('.hidden/SKILL.md'),
+        file('valid-skill/SKILL.md')
+      ]));
 
       const skills = await fetchAvailableSkills();
 
-      expect(skills).toHaveLength(1);
-      expect(skills[0].folder).toBe('my-skill');
+      expect(skills.map(skill => skill.folder)).toEqual(['valid-skill']);
     });
 
-    it('should include directories and lazy-load metadata later', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
-          { name: 'has-skill-md', type: 'dir' },
-          { name: 'no-skill-md', type: 'dir' }
-        ]
-      });
+    it('should ignore a root SKILL.md and a SKILL.md directory', async () => {
+      mockFetch.mockResolvedValueOnce(treeResponse([
+        file('SKILL.md'),
+        dir('odd/SKILL.md'),
+        file('real-skill/SKILL.md')
+      ]));
 
       const skills = await fetchAvailableSkills();
 
-      expect(skills).toHaveLength(2);
-      expect(skills[0].folder).toBe('has-skill-md');
+      expect(skills.map(skill => skill.folder)).toEqual(['real-skill']);
+    });
+
+    it('should fail instead of returning a partial list when GitHub truncates the tree', async () => {
+      mockFetch.mockResolvedValueOnce(treeResponse([file('a-skill/SKILL.md')], true));
+
+      await expect(fetchAvailableSkills()).rejects.toThrow('too large');
+    });
+
+    it('should fail on an unexpected response shape', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [] });
+
+      await expect(fetchAvailableSkills()).rejects.toThrow('unexpected response');
     });
   });
 
