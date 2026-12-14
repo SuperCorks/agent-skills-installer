@@ -51,6 +51,10 @@ npx @supercorks/skills-installer install
    - Skills and Markdown-based agents use Git sparse-checkout for minimal download while preserving full git functionality.
    - Codex agents are generated as TOML files from the source Markdown agent definitions.
 
+## Optional skill diagnostics
+
+Installation and updates remain independent of Skillland. With Node.js 20+ and the full [agent-skills source checkout](https://github.com/SuperCorks/agent-skills), run `npm ci --ignore-scripts` there once, then use `npm run validate:installed` for Skillland's standard profiles. For custom paths, Gemini, or a single installed skill, run `npm run validate -- --folder /absolute/path/to/skill` from that checkout. Keep diagnostics local because they can contain private details.
+
 ## Pinning a model and reasoning effort per harness
 
 A subagent definition (`*.agent.md`) can pin a model and reasoning effort per harness using four flat frontmatter keys. Values may be quoted or unquoted.

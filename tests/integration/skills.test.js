@@ -102,6 +102,32 @@ describe('Skills Module', () => {
   });
 
   describe('User Story: Parse SKILL.md frontmatter lazily', () => {
+    it.each([
+      ["Read a user's messages with \"search\".", "Read a user's messages with \"search\"."],
+      ['"Review feedback: check the reviewer\'s notes."', "Review feedback: check the reviewer's notes."],
+      ["'Use the team''s account.'", "Use the team's account."],
+      ['>-\n  One line\n  continued.', 'One line continued.'],
+      ['|\n  First line.\n  Next line.', 'First line.\nNext line.'],
+      ['[unexpected, list]', ''],
+    ])('reads YAML descriptions without truncating %s', async (value, expected) => {
+      const header = `---\nname: example\ndescription: ${value}\n---\n`.replaceAll('\n', '\r\n');
+      const body = '\n```skill\n---\nname: ignored\ndescription: sample\n---\n```';
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ content: Buffer.from(header + body).toString('base64') })
+      });
+      expect(await fetchSkillMetadata('example')).toEqual({ name: 'example', description: expected });
+    });
+
+    it('returns empty metadata for invalid YAML', async () => {
+      const source = '---\nname: example\ndescription: Review feedback: check notes.\n---';
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ content: Buffer.from(source).toString('base64') })
+      });
+      expect(await fetchSkillMetadata('example')).toEqual({ name: '', description: '' });
+    });
+
     it('should parse standard --- frontmatter', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,

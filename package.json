@@ -40,7 +40,8 @@
   "author": "supercorks",
   "license": "MIT",
   "dependencies": {
-    "inquirer": "^12.11.1"
+    "inquirer": "^12.11.1",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "vite": "^6.4.3",
