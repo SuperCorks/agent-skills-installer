@@ -113,6 +113,8 @@ npx @supercorks/skills-installer install --yes --update --all
 | `--json` | One JSON document on stdout; progress goes to stderr |
 | `-y`, `--yes` | Accepted for clarity; this mode never prompts |
 
+In a terminal, the report and progress use color and icons (set `NO_COLOR=1` to keep only the icons). Piped output and coding agents without a terminal get plain text, and `--json` is never styled.
+
 Selection is additive: `--skills` and `--agents` only add, `--remove-*` only removes, and an installation that already has the requested items is left untouched unless `--update` is passed.
 
 Exit codes: `0` success, `1` runtime failure (network, git, local changes blocking an update), `2` usage error (bad flags, unknown skill, missing `--path`).

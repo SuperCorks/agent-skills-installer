@@ -50,6 +50,7 @@ import {
 } from '../lib/installer-core.js';
 import { EXIT_CODES, UsageError, parseCliArgs } from '../lib/cli-args.js';
 import { errorToReport, formatReport, runNonInteractive } from '../lib/noninteractive.js';
+import { createProgressPrinter, formatTerminalReport, terminalStyle } from '../lib/terminal-output.js';
 
 const require = createRequire(import.meta.url);
 const { version: VERSION } = require('../package.json');
@@ -688,10 +689,18 @@ async function runNonInteractiveCommand(options) {
   }
 
   try {
+    const log = (message) => console.error(message);
+    const progressStyle = terminalStyle(process.stderr);
     const report = await runNonInteractive(options, {
-      log: (message) => console.error(message)
+      log,
+      ...(progressStyle && { progress: createProgressPrinter(progressStyle, log) })
     });
-    console.log(options.json ? JSON.stringify(report, null, 2) : formatReport(report));
+    if (options.json) {
+      console.log(JSON.stringify(report, null, 2));
+      return;
+    }
+    const style = terminalStyle(process.stdout);
+    console.log(style ? formatTerminalReport(report, style) : formatReport(report));
   } catch (error) {
     fail(error);
   }
