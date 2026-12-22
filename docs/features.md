@@ -295,7 +295,7 @@ npx @supercorks/skills-installer --version
 
 ### Non-Interactive Flow
 
-Any flag other than `--help` / `--version` switches the CLI to non-interactive mode: it never prompts, reads everything from flags, and prints a text report or (with `--json`) a single JSON document on stdout. Progress messages go to stderr. When stdin is not a terminal and no flags are given, the CLI exits with code 2 and points at these flags instead of waiting on a prompt.
+Any flag other than `--help` / `--version` switches the CLI to non-interactive mode: it never prompts, reads everything from flags, and prints a text report or (with `--json`) a single JSON document on stdout. Progress messages go to stderr. When the output is a terminal, the text report and progress use color and icons (`NO_COLOR` turns the color off); piped output stays plain. When stdin is not a terminal and no flags are given, the CLI exits with code 2 and points at these flags instead of waiting on a prompt.
 
 ```bash
 npx @supercorks/skills-installer install --list --json
